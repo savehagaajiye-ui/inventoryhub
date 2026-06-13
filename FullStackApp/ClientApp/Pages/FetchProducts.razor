@@ -1,0 +1,61 @@
+@page "/fetchproducts"
+@using ClientApp.Models
+@inject ProductService ProductService
+
+<h3>Product List</h3>
+
+@if (!string.IsNullOrEmpty(errorMessage))
+{
+    <p class="text-danger" role="alert">@errorMessage</p>
+}
+
+<ul>
+    @if (products is not null)
+    {
+        foreach (var product in products)
+        {
+            <li>
+                @product.Name - $@product.Price.ToString("F2")
+                (Stock: @product.Stock, Category: @product.Category?.Name)
+            </li>
+        }
+    }
+    else if (isLoading)
+    {
+        <li>Loading...</li>
+    }
+    else
+    {
+        <li>No products available.</li>
+    }
+</ul>
+
+<button class="btn btn-outline-primary btn-sm mt-2" @onclick="RefreshProducts" disabled="@isLoading">
+    Refresh
+</button>
+
+@code {
+    private Product[]? products;
+    private string? errorMessage;
+    private bool isLoading;
+
+    // Activity 1: Copilot generated the HttpClient integration pattern used via ProductService.
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadProductsAsync();
+    }
+
+    // Activity 4: Uses cached data on repeat navigation; only hits the API when forced.
+    private async Task LoadProductsAsync(bool forceRefresh = false)
+    {
+        isLoading = true;
+        errorMessage = null;
+
+        products = await ProductService.GetProductsAsync(forceRefresh);
+        errorMessage = ProductService.LastError;
+
+        isLoading = false;
+    }
+
+    private Task RefreshProducts() => LoadProductsAsync(forceRefresh: true);
+}
